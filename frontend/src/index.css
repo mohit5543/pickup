@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/* ── Premium color tokens ──────────────────────────────────────────────────── */
+:root {
+  --bg-base:        #0f1117;
+  --bg-surface:     #161b27;
+  --bg-elevated:    #1e2535;
+  --bg-overlay:     #252d3d;
+
+  --border-subtle:  #1f2740;
+  --border-default: #2a3450;
+  --border-strong:  #3a4a6b;
+
+  --text-primary:   #eef1f8;
+  --text-secondary: #8d9ab5;
+  --text-muted:     #4f5e7a;
+  --text-ghost:     #2e3a52;
+
+  --accent:         #4f8ef7;
+  --accent-dim:     #1e3a6e;
+}
+
+.light {
+  --bg-base:        #f5f6fa;
+  --bg-surface:     #ffffff;
+  --bg-elevated:    #eef0f7;
+  --bg-overlay:     #e4e7f2;
+
+  --border-subtle:  #e0e4f0;
+  --border-default: #c8cedf;
+  --border-strong:  #a8b0cc;
+
+  --text-primary:   #111827;
+  --text-secondary: #3d4a66;
+  --text-muted:     #8892aa;
+  --text-ghost:     #b8c0d4;
+
+  --accent:         #2563eb;
+  --accent-dim:     #dbeafe;
+}
+
+/* ── Base styles ───────────────────────────────────────────────────────────── */
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Float animation ───────────────────────────────────────────────────────── */
+@keyframes float {
+  0%   { transform: translateY(0px);   opacity: 0.2; }
+  50%  { transform: translateY(-20px); opacity: 0.5; }
+  100% { transform: translateY(0px);   opacity: 0.2; }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* ── Smooth theme transition ───────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 0.25s;
+  transition-timing-function: ease;
+}
+
+.notransition,
+.notransition * {
+  transition: none !important;
+}
+
+/* ── Custom scrollbar ──────────────────────────────────────────────────────── */
+.slim-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px;
+}
+.slim-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+.slim-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
+@media (max-width: 1024px) {
+  .slim-scroll::-webkit-scrollbar {
+    width: 2px;
+  }
+}
