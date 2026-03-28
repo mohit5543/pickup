@@ -238,6 +238,7 @@ ALLOWED_ORIGINS=https://your-preview-domain.vercel.app,https://your-custom-domai
 ### Deployment Notes
 
 - Render free services can sleep after inactivity, so the first backend request may take a few seconds.
+- Because the app uses free-tier hosting and free AI models, the first AI response may occasionally take a little longer.
 - Keep real secrets only in Render environment variables.
 - Vercel should only receive `VITE_API_BASE_URL`.
 
