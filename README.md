@@ -1,39 +1,72 @@
 # PickUp
 
-PickUp is a context-resume app built for moments when people come back to something and cannot immediately remember where they left off.
+PickUp is a local-first productivity app that helps people return to unfinished work without losing context.
 
-Instead of only storing notes, PickUp keeps track of:
+Whether the task is studying, cooking, planning, writing, project work, or everyday life admin, PickUp keeps the important parts of progress visible:
 
-- what the user was doing
-- important milestones
-- the next best step
-- an AI-generated response that helps them resume quickly
+- what you were doing
+- what changed
+- which milestones mattered
+- what to do next
 
-It is designed to work for more than coding. The same flow can support studying, cooking, planning, writing, home tasks, side projects, and everyday life.
+With AI-assisted context recall and optional Notion sync, PickUp is built to feel less like a notes app and more like a reliable way to continue where you left off.
 
-## What It Does
+## Why PickUp
 
-- Create contexts for anything you want to return to later
-- Save locally by default
-- Enable sync to push contexts to a shared Notion workspace
-- Ask AI to summarize where you left off
-- Capture milestones and next steps
+Most tools capture information, but they do not make resuming easy. PickUp is designed around a simple question:
+
+What should someone see when they come back later and do not want to reconstruct everything from scratch?
+
+PickUp answers that with:
+
+- saved context history
+- milestone tracking
+- next-step guidance
+- AI-generated resume help
+- optional sync to a shared Notion workspace
+
+## Core Experience
+
+### Local-first by default
+
+PickUp works immediately without any account setup. Contexts are stored locally in the browser so a user can start capturing progress right away.
+
+### Sync when needed
+
+When sync is enabled, PickUp sends context updates to Notion. Local work can continue seamlessly, and existing contexts can be pushed to the connected workspace.
+
+### Resume instead of restart
+
+Users can ask PickUp to remind them where they stopped, summarize progress, and suggest the best next step based on saved notes, milestones, and current context state.
+
+## Features
+
+- Create contexts for any kind of ongoing work
+- Save progress locally without sign-in
+- Enable sync to send contexts to Notion
+- Ask AI for a resume summary or next-step help
+- Capture milestones automatically from progress
+- Keep a pinned next step visible
+- Search contexts by title, notes, summaries, or milestones
 - Archive and restore contexts
-- Export a context as text
-- Search contexts by title, notes, or milestones
+- Export a context as plain text
+- View daily recap links for synced Notion activity
+- Use responsive mobile, tablet, and desktop layouts
 
-## How It Works
+## Product Structure
 
-### Logged out
-
-- Data is saved locally in the browser
-- The app is fully usable without signing in
-
-### Sync enabled
-
-- The user enables sync with the built-in app login
-- Context data is also pushed to Notion
-- Existing local contexts can continue syncing after login
+```text
+pickup/
+  backend/
+    server.js
+    .env.example
+  frontend/
+    .env.example
+    src/
+      components/
+      pages/
+      services/
+```
 
 ## Tech Stack
 
@@ -49,24 +82,10 @@ It is designed to work for more than coding. The same flow can support studying,
 
 - Node.js
 - Express
-- OpenRouter for AI responses
-- Notion API for cloud sync and contact storage
+- OpenRouter
+- Notion API
 
-## Project Structure
-
-```text
-pickup/
-  backend/
-    server.js
-    .env.example
-  frontend/
-    src/
-      components/
-      pages/
-      services/
-```
-
-## Setup
+## Running Locally
 
 ### 1. Install dependencies
 
@@ -84,9 +103,9 @@ cd backend
 npm install
 ```
 
-### 2. Configure backend environment
+### 2. Configure the backend
 
-Create `backend/.env` using `backend/.env.example`:
+Create `backend/.env` from `backend/.env.example`:
 
 ```env
 PORT=5000
@@ -98,114 +117,107 @@ NOTION_CONTEXTS_DB=your_contexts_database_id
 NOTION_MESSAGES_DB=your_messages_database_id
 ```
 
-Create `frontend/.env` using `frontend/.env.example` only if you want to point the frontend at a custom backend URL:
+### 3. Configure the frontend
+
+Create `frontend/.env` from `frontend/.env.example` only if you want to override the default backend URL:
 
 ```env
 VITE_API_BASE_URL=http://localhost:5000
 ```
 
-### 3. Start the backend
+### 4. Start the backend
 
 ```bash
 cd backend
 npm start
 ```
 
-### 4. Start the frontend
+### 5. Start the frontend
 
 ```bash
 cd frontend
 npm run dev
 ```
 
-Open the app at:
+Open:
 
 ```text
 http://localhost:5173
 ```
 
-## Important Notes
+## Environment Variables
 
-- The current competition version uses a simple built-in sync toggle/login instead of third-party OAuth.
-- Logged out users stay local only.
-- Sync-enabled users save to a shared Notion database configured by the project owner.
-- The app depends on a valid OpenRouter API key for AI replies.
-- Secrets must stay only on the backend host. Do not put Notion or OpenRouter keys in frontend env vars.
-- For deployment, set `FRONTEND_ORIGIN` on the backend to your frontend domain.
+### Backend
 
-## Before Uploading To GitHub
+- `PORT`
+- `OPENROUTER_API_KEY`
+- `FRONTEND_ORIGIN`
+- `ALLOWED_ORIGINS`
+- `NOTION_TOKEN`
+- `NOTION_CONTEXTS_DB`
+- `NOTION_MESSAGES_DB`
 
-Use this quick checklist before pushing the project:
+### Frontend
 
-1. Keep `backend/.env` local only and never upload it.
-2. Only commit `.env.example` files, never real `.env` files.
-3. Make sure your frontend env contains only `VITE_API_BASE_URL`.
-4. Put all real secrets only in Render environment variables.
-5. If any real key was ever shared publicly before, rotate it first.
+- `VITE_API_BASE_URL`
 
-Real secrets should exist only in:
+Important:
 
-- your local `backend/.env`
-- your Render dashboard env vars
-
-They should not exist in:
-
-- GitHub
-- Vercel env vars, except `VITE_API_BASE_URL`
-- screenshots, videos, or submission text
+- Keep all secrets on the backend only.
+- Never expose Notion or OpenRouter credentials in `VITE_*` variables.
 
 ## Deployment
 
-### Recommended free setup
+The project is prepared for a simple free-tier deployment setup:
 
-- Frontend: Vercel
-- Backend: Render
+- frontend on Vercel
+- backend on Render
 
-This repo is already prepared for that setup:
+Included deployment files:
 
-- [frontend/vercel.json](/D:/Dev_community_challanges/pickup/frontend/vercel.json) adds the SPA rewrite needed for React Router
-- [render.yaml](/D:/Dev_community_challanges/pickup/render.yaml) defines the backend service for Render
+- [frontend/vercel.json](/D:/Dev_community_challanges/pickup/frontend/vercel.json)
+- [render.yaml](/D:/Dev_community_challanges/pickup/render.yaml)
 
-### Deploy frontend to Vercel
+### Deploy the frontend to Vercel
 
-1. Import the repo into Vercel
-2. Set the root directory to `frontend`
-3. Framework preset: `Vite`
-4. Build command:
+1. Import the repository into Vercel.
+2. Set the root directory to `frontend`.
+3. Use the `Vite` framework preset.
+4. Set the build command to:
 
 ```bash
 npm run build
 ```
 
-5. Output directory:
+5. Set the output directory to:
 
 ```text
 dist
 ```
 
-6. Add this environment variable in Vercel:
+6. Add this environment variable:
 
 ```env
 VITE_API_BASE_URL=https://your-render-service.onrender.com
 ```
 
-### Deploy backend to Render
+### Deploy the backend to Render
 
-1. Create a new Render web service from this repo, or use the included `render.yaml`
-2. Set the root directory to `backend` if doing it manually
-3. Build command:
+1. Create a new web service from the repository, or use `render.yaml`.
+2. Set the root directory to `backend` if configuring manually.
+3. Set the build command to:
 
 ```bash
 npm install
 ```
 
-4. Start command:
+4. Set the start command to:
 
 ```bash
 npm start
 ```
 
-5. Add these environment variables in Render:
+5. Add these environment variables:
 
 ```env
 NODE_ENV=production
@@ -217,52 +229,47 @@ NOTION_CONTEXTS_DB=your_contexts_database_id
 NOTION_MESSAGES_DB=your_messages_database_id
 ```
 
-If you use a custom frontend domain or Vercel preview URLs, you can add extra allowed origins in:
+If you want to allow preview domains or an additional custom domain:
 
 ```env
 ALLOWED_ORIGINS=https://your-preview-domain.vercel.app,https://your-custom-domain.com
 ```
 
-### Deployment notes
+### Deployment Notes
 
-- Render free services can take a short time to wake up on the first request after inactivity.
-- Keep all secrets on Render only.
-- Never put Notion or OpenRouter keys into `VITE_*` frontend env vars.
+- Render free services can sleep after inactivity, so the first backend request may take a few seconds.
+- Keep real secrets only in Render environment variables.
+- Vercel should only receive `VITE_API_BASE_URL`.
 
-## Demo Flow
+## Security Notes
 
-For a competition demo, this is the clearest flow:
+Before pushing or deploying:
 
-1. Open the app and create a new context.
-2. Add a few notes about what you are doing.
-3. Show how milestones and next steps appear.
-4. Ask: `What was I doing?`
-5. Show the AI response summarizing the saved context.
-6. Enable sync.
-7. Show that the same context is now synced to Notion.
-8. Archive or export a context to show the extra polish.
+1. Keep `backend/.env` local only.
+2. Commit only `.env.example` files, never real `.env` files.
+3. Confirm your frontend env contains only `VITE_API_BASE_URL`.
+4. Store all real secrets in Render, not in the repository.
+5. Rotate any key that may have been shared previously.
 
-## Key Pages
+## Main Screens
 
-- Home: product story and positioning
-- App: dashboard of contexts
-- Context: notes, AI help, milestones, export, archive
-- About: design philosophy and product intent
-- Contact: feedback form saved to Notion
+- Home: product positioning and entry point
+- App: context dashboard, search, archive, and sync actions
+- Context: notes, AI help, milestones, next-step guidance, and export
+- About: product intent and design direction
+- Contact: feedback captured through Notion
 
-## Current Status
+## Current Capabilities
 
-Competition-ready version includes:
-
-- local-first usage
-- optional Notion sync
-- AI resume flow
-- milestone tracking
-- next-step guidance
-- search
-- archive/restore
-- export
-- polished copy for broader multi-use positioning
+- Local-first context saving
+- Optional Notion sync
+- AI-powered resume assistance
+- Milestone tracking
+- Pinned next-step flow
+- Search and archive support
+- Context export
+- Responsive mobile and tablet UI
+- Product-style onboarding and feedback states
 
 ## Verification
 
@@ -273,9 +280,10 @@ cd frontend
 npm run build
 ```
 
-## Future Improvements
+## Roadmap
 
-- per-user Notion workspace selection
-- richer session summaries
-- smarter milestone grouping
-- mobile UX refinement
+- Per-user workspace selection
+- Richer recap and summary views
+- Smarter milestone grouping
+- More advanced sync history
+- Deeper collaboration features
