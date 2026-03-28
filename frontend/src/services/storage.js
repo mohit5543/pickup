@@ -1,6 +1,8 @@
 const KEY = "pickup_contexts";
 const ONBOARDING_KEY = "pickup_onboarding_dismissed";
 const RECAP_META_KEY = "pickup_recap_meta";
+const AUTH_KEY = "pickup_local_session";
+const GUEST_OWNER_KEY = "guest";
 
 export const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
@@ -119,6 +121,45 @@ const DEMO_CONTEXTS = [
   },
 ];
 
+function slugify(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function normalizeOwnerKey(value) {
+  return slugify(value) || GUEST_OWNER_KEY;
+}
+
+export function buildOwnerKey({ email = "", displayName = "", name = "" } = {}) {
+  return normalizeOwnerKey(email || displayName || name);
+}
+
+function readStoredSession() {
+  try {
+    return JSON.parse(localStorage.getItem(AUTH_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function getCurrentOwnerKey() {
+  const session = readStoredSession();
+  if (!session) return GUEST_OWNER_KEY;
+  return buildOwnerKey({
+    email: session.email,
+    displayName: session.displayName,
+    name: session.name,
+  });
+}
+
+function getOwnerName() {
+  const session = readStoredSession();
+  return session?.displayName || session?.name || "Guest";
+}
+
 function normalizeStatus(status, archived = false) {
   const nextStatus = String(status || "").trim().toLowerCase();
   if (STATUS_OPTIONS.some((option) => option.value === nextStatus)) {
@@ -162,6 +203,8 @@ function normalizeContexts(data) {
     syncMessage: ctx.syncMessage || "",
     notionPageId: ctx.notionPageId || null,
     summary: ctx.summary || "",
+    ownerKey: normalizeOwnerKey(ctx.ownerKey),
+    ownerName: ctx.ownerName || "Guest",
     ...ctx,
   }));
 }
@@ -193,10 +236,12 @@ function normalizeImportedContext(context) {
     status: normalizeStatus(context.status, context.archived),
     notionPageId: context.notionPageId || null,
     summary: context.summary || "",
+    ownerKey: normalizeOwnerKey(context.ownerKey || getCurrentOwnerKey()),
+    ownerName: context.ownerName || getOwnerName(),
   };
 }
 
-export const getContexts = () => {
+function getAllContexts() {
   try {
     return normalizeContexts(JSON.parse(localStorage.getItem(KEY)) || []);
   } catch {
@@ -204,12 +249,19 @@ export const getContexts = () => {
   }
 };
 
-export const getActiveContexts = () => getContexts().filter((ctx) => !ctx.archived);
+export const getContexts = (ownerKey = getCurrentOwnerKey()) =>
+  getAllContexts().filter((ctx) => normalizeOwnerKey(ctx.ownerKey) === normalizeOwnerKey(ownerKey));
 
-export const getArchivedContexts = () => getContexts().filter((ctx) => ctx.archived);
+export const getActiveContexts = (ownerKey = getCurrentOwnerKey()) => getContexts(ownerKey).filter((ctx) => !ctx.archived);
+
+export const getArchivedContexts = (ownerKey = getCurrentOwnerKey()) => getContexts(ownerKey).filter((ctx) => ctx.archived);
 
 export const saveContexts = (data) => {
-  localStorage.setItem(KEY, JSON.stringify(normalizeContexts(data)));
+  const ownerKey = getCurrentOwnerKey();
+  const otherContexts = getAllContexts().filter(
+    (ctx) => normalizeOwnerKey(ctx.ownerKey) !== normalizeOwnerKey(ownerKey)
+  );
+  localStorage.setItem(KEY, JSON.stringify(normalizeContexts([...otherContexts, ...data])));
 };
 
 export const createNewContext = (title, templateId = null) => {
@@ -230,6 +282,8 @@ export const createNewContext = (title, templateId = null) => {
     status: "active",
     notionPageId: null,
     summary: template ? `Started with the ${template.label.toLowerCase()} template.` : "",
+    ownerKey: getCurrentOwnerKey(),
+    ownerName: getOwnerName(),
   };
 
   const updated = [newContext, ...contexts];
@@ -242,7 +296,13 @@ export const seedDemoContexts = () => {
   const existing = getContexts();
   const existingIds = new Set(existing.map((ctx) => String(ctx.id)));
   const merged = [
-    ...normalizeContexts(DEMO_CONTEXTS).filter((ctx) => !existingIds.has(String(ctx.id))),
+    ...normalizeContexts(
+      DEMO_CONTEXTS.map((ctx) => ({
+        ...ctx,
+        ownerKey: getCurrentOwnerKey(),
+        ownerName: getOwnerName(),
+      }))
+    ).filter((ctx) => !existingIds.has(String(ctx.id))),
     ...existing,
   ].sort((a, b) => new Date(b.lastActive || 0).getTime() - new Date(a.lastActive || 0).getTime());
 
@@ -257,6 +317,8 @@ export const updateContext = (id, updates) => {
       ? {
           ...ctx,
           ...updates,
+          ownerKey: ctx.ownerKey || getCurrentOwnerKey(),
+          ownerName: ctx.ownerName || getOwnerName(),
           status: normalizeStatus(updates?.status ?? ctx.status, updates?.archived ?? ctx.archived),
         }
       : ctx
@@ -326,15 +388,34 @@ export const mergeImportedContexts = (incomingContexts) => {
 };
 
 export const saveRecapMeta = (meta) => {
-  localStorage.setItem(RECAP_META_KEY, JSON.stringify(meta || {}));
+  const recapMeta = getAllRecapMeta();
+  recapMeta[getCurrentOwnerKey()] = meta || {};
+  localStorage.setItem(RECAP_META_KEY, JSON.stringify(recapMeta));
 };
 
-export const getRecapMeta = () => {
+function getAllRecapMeta() {
   try {
     return JSON.parse(localStorage.getItem(RECAP_META_KEY)) || {};
   } catch {
     return {};
   }
+};
+
+export const getRecapMeta = () => getAllRecapMeta()[getCurrentOwnerKey()] || {};
+
+export const migrateGuestContextsToOwner = (ownerKey, ownerName) => {
+  const nextContexts = getAllContexts().map((ctx) =>
+    normalizeOwnerKey(ctx.ownerKey) === GUEST_OWNER_KEY
+      ? {
+          ...ctx,
+          ownerKey: normalizeOwnerKey(ownerKey),
+          ownerName: ownerName || "User",
+        }
+      : ctx
+  );
+
+  localStorage.setItem(KEY, JSON.stringify(normalizeContexts(nextContexts)));
+  return getContexts(ownerKey);
 };
 
 export const exportContextToText = (context) => {

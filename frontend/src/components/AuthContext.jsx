@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { getContexts } from "../services/storage";
+import { buildOwnerKey, getContexts, migrateGuestContextsToOwner } from "../services/storage";
 import { resumeContextsFromNotion, syncManyContexts } from "../services/sync";
 
 const AUTH_KEY = "pickup_local_session";
@@ -7,7 +7,16 @@ const AuthContext = createContext(null);
 
 function readStoredSession() {
   try {
-    return JSON.parse(localStorage.getItem(AUTH_KEY)) || null;
+    const session = JSON.parse(localStorage.getItem(AUTH_KEY)) || null;
+    if (!session) return null;
+    if (session.ownerKey) return session;
+    return {
+      ...session,
+      ownerKey: buildOwnerKey({
+        email: session.email,
+        displayName: session.displayName,
+      }),
+    };
   } catch {
     return null;
   }
@@ -29,17 +38,20 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async ({ name, email }) => {
+    const ownerKey = buildOwnerKey({ name, email, displayName: name });
     const nextSession = {
       provider: "local",
       displayName: name?.trim() || "User",
       email: email?.trim() || "",
+      ownerKey,
       loggedInAt: new Date().toISOString(),
     };
 
+    migrateGuestContextsToOwner(ownerKey, nextSession.displayName);
     storeSession(nextSession);
     setSession(nextSession);
 
-    const localContexts = getContexts();
+    const localContexts = getContexts(ownerKey);
     await syncManyContexts(localContexts);
     await resumeContextsFromNotion().catch(() => null);
 

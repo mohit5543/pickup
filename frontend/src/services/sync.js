@@ -1,9 +1,28 @@
 import { apiUrl } from "./api";
 import { getRecapMeta, markContextSyncStatus, mergeImportedContexts, saveRecapMeta } from "./storage";
 
+const AUTH_KEY = "pickup_local_session";
+
 function notionPageUrl(pageId) {
   if (!pageId) return "";
   return `https://www.notion.so/${String(pageId).replace(/-/g, "")}`;
+}
+
+function getSyncHeaders() {
+  try {
+    const session = JSON.parse(localStorage.getItem(AUTH_KEY)) || null;
+    return {
+      "Content-Type": "application/json",
+      "x-pickup-owner": session?.ownerKey || "guest",
+      "x-pickup-owner-name": session?.displayName || "Guest",
+    };
+  } catch {
+    return {
+      "Content-Type": "application/json",
+      "x-pickup-owner": "guest",
+      "x-pickup-owner-name": "Guest",
+    };
+  }
 }
 
 export async function syncContextToNotion(context) {
@@ -12,7 +31,7 @@ export async function syncContextToNotion(context) {
   try {
     const res = await fetch(apiUrl("/api/notion/sync-context"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getSyncHeaders(),
       body: JSON.stringify({ context }),
     });
 
@@ -43,7 +62,9 @@ export async function syncManyContexts(contexts) {
 }
 
 export async function fetchNotionContexts() {
-  const res = await fetch(apiUrl("/api/notion/contexts"));
+  const res = await fetch(apiUrl("/api/notion/contexts"), {
+    headers: getSyncHeaders(),
+  });
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
@@ -60,7 +81,9 @@ export async function resumeContextsFromNotion() {
 }
 
 export async function fetchTodayRecap() {
-  const res = await fetch(apiUrl("/api/notion/today-recap"));
+  const res = await fetch(apiUrl("/api/notion/today-recap"), {
+    headers: getSyncHeaders(),
+  });
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {

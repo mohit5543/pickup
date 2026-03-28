@@ -104,6 +104,7 @@ const NOTION_API = "https://api.notion.com/v1";
 const CONTEXTS_NAME_PROPERTY = "Name";
 const DAILY_RECAP_PREFIX = "daily-recap-";
 const SUPPORTED_STATUS_NAMES = new Set(["Active", "Blocked", "Waiting", "Done"]);
+const OWNER_SEPARATOR = "::";
 
 const notionHeaders = {
   "Authorization": `Bearer ${NOTION_TOKEN}`,
@@ -274,8 +275,34 @@ function getTodayDateKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function buildDailyRecapContextId(dateKey) {
-  return `${DAILY_RECAP_PREFIX}${dateKey}`;
+function getOwnerKey(req) {
+  return String(req.headers["x-pickup-owner"] || "guest").trim() || "guest";
+}
+
+function getOwnerName(req) {
+  return String(req.headers["x-pickup-owner-name"] || "Guest").trim() || "Guest";
+}
+
+function buildScopedContextId(ownerKey, contextId) {
+  return `${ownerKey}${OWNER_SEPARATOR}${String(contextId)}`;
+}
+
+function parseScopedContextId(scopedContextId) {
+  const raw = String(scopedContextId || "");
+  const separatorIndex = raw.indexOf(OWNER_SEPARATOR);
+
+  if (separatorIndex === -1) {
+    return { ownerKey: "guest", contextId: raw };
+  }
+
+  return {
+    ownerKey: raw.slice(0, separatorIndex) || "guest",
+    contextId: raw.slice(separatorIndex + OWNER_SEPARATOR.length),
+  };
+}
+
+function buildDailyRecapContextId(ownerKey, dateKey) {
+  return `${DAILY_RECAP_PREFIX}${ownerKey}${OWNER_SEPARATOR}${dateKey}`;
 }
 
 function isDailyRecapContextId(contextId) {
@@ -340,9 +367,9 @@ function buildContextChildren(context, notesText, milestoneText, aiSummary) {
   ];
 }
 
-async function upsertDailyRecapPage(accessToken = NOTION_TOKEN) {
+async function upsertDailyRecapPage(ownerKey, accessToken = NOTION_TOKEN) {
   const today = getTodayDateKey();
-  const dailyContextId = buildDailyRecapContextId(today);
+  const dailyContextId = buildDailyRecapContextId(ownerKey, today);
 
   const [search, allContextsData] = await Promise.all([
     notionMCP(`/databases/${NOTION_CONTEXTS_DB}/query`, "POST", {
@@ -358,9 +385,10 @@ async function upsertDailyRecapPage(accessToken = NOTION_TOKEN) {
 
   const todayContexts = (allContextsData.results || [])
     .filter((page) => {
-      const contextId = page.properties?.["Context ID"]?.rich_text?.[0]?.plain_text || "";
+      const rawContextId = page.properties?.["Context ID"]?.rich_text?.[0]?.plain_text || "";
+      const { ownerKey: pageOwnerKey } = parseScopedContextId(rawContextId);
       const lastActive = page.properties?.["Last Active"]?.date?.start || "";
-      return !isDailyRecapContextId(contextId) && lastActive.startsWith(today);
+      return pageOwnerKey === ownerKey && !isDailyRecapContextId(rawContextId) && lastActive.startsWith(today);
     })
     .slice(0, 12);
 
@@ -449,7 +477,8 @@ async function upsertDailyRecapPage(accessToken = NOTION_TOKEN) {
 async function parseContextPage(page, accessToken = NOTION_TOKEN) {
   const pageId = page.id;
   const title = page.properties?.[CONTEXTS_NAME_PROPERTY]?.title?.[0]?.plain_text || "Untitled";
-  const contextId = page.properties?.["Context ID"]?.rich_text?.[0]?.plain_text || pageId;
+  const scopedContextId = page.properties?.["Context ID"]?.rich_text?.[0]?.plain_text || pageId;
+  const { ownerKey, contextId } = parseScopedContextId(scopedContextId);
   const lastActive = page.properties?.["Last Active"]?.date?.start || null;
   const nextStep = page.properties?.["Next Step"]?.rich_text?.[0]?.plain_text || "";
   const status = page.properties?.["Status"]?.select?.name || "Active";
@@ -485,6 +514,7 @@ async function parseContextPage(page, accessToken = NOTION_TOKEN) {
   return {
     notionPageId: pageId,
     id: /^\d+$/.test(String(contextId)) ? Number(contextId) : contextId,
+    ownerKey,
     title,
     notes,
     milestones,
@@ -735,11 +765,13 @@ app.post("/api/notion/sync-context", async (req, res) => {
   try {
     const { context } = req.body;
     if (!context) return res.status(400).json({ error: "No context provided" });
+    const ownerKey = getOwnerKey(req);
+    const scopedContextId = buildScopedContextId(ownerKey, context.id);
 
     const search = await notionMCP("/databases/" + NOTION_CONTEXTS_DB + "/query", "POST", {
       filter: {
         property: "Context ID",
-        rich_text: { equals: String(context.id) },
+        rich_text: { equals: scopedContextId },
       },
     });
 
@@ -762,7 +794,7 @@ app.post("/api/notion/sync-context", async (req, res) => {
           title: [{ text: { content: context.title } }],
         },
         "Context ID": {
-          rich_text: [{ text: { content: String(context.id) } }],
+          rich_text: [{ text: { content: scopedContextId } }],
         },
         "Last Active": {
           date: { start: context.lastActive || new Date().toISOString() },
@@ -825,7 +857,7 @@ app.post("/api/notion/sync-context", async (req, res) => {
       console.log("Notion: created context", context.title);
     }
 
-    const recap = await upsertDailyRecapPage();
+    const recap = await upsertDailyRecapPage(ownerKey);
 
     res.json({ success: true, notionPageId: result.id, recapPageId: recap.pageId });
 
@@ -883,7 +915,12 @@ app.post("/api/notion/contact", async (req, res) => {
 // ── Notion: get all contexts ──────────────────────────────────────────────
 app.get("/api/notion/contexts", async (req, res) => {
   try {
+    const ownerKey = getOwnerKey(req);
     const data = await notionMCP("/databases/" + NOTION_CONTEXTS_DB + "/query", "POST", {
+      filter: {
+        property: "Context ID",
+        rich_text: { starts_with: `${ownerKey}${OWNER_SEPARATOR}` },
+      },
       sorts: [{ property: "Last Active", direction: "descending" }],
     });
 
@@ -905,8 +942,9 @@ app.get("/api/notion/contexts", async (req, res) => {
 // ── Notion: status check ──────────────────────────────────────────────────
 app.get("/api/notion/today-recap", async (req, res) => {
   try {
+    const ownerKey = getOwnerKey(req);
     const today = getTodayDateKey();
-    const contextId = buildDailyRecapContextId(today);
+    const contextId = buildDailyRecapContextId(ownerKey, today);
     const data = await notionMCP(`/databases/${NOTION_CONTEXTS_DB}/query`, "POST", {
       filter: {
         property: "Context ID",
