@@ -1,32 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="bg" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EEF1F8"/>
-      <stop offset="1" stop-color="#C9D3EA"/>
+    <linearGradient id="panel" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E2535"/>
+      <stop offset="1" stop-color="#111827"/>
     </linearGradient>
-    <linearGradient id="ink" x1="20" y1="16" x2="46" y2="46" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4F8EF7"/>
-      <stop offset="1" stop-color="#1E3A6E"/>
+    <linearGradient id="accent" x1="23" y1="18" x2="41" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#76A8FF"/>
+      <stop offset="1" stop-color="#4F8EF7"/>
     </linearGradient>
   </defs>
 
-  <rect x="6" y="6" width="52" height="52" rx="16" fill="#111827"/>
-  <rect x="9" y="9" width="46" height="46" rx="13" fill="url(#bg)"/>
+  <rect x="6" y="6" width="52" height="52" rx="15" fill="url(#panel)"/>
+  <rect x="10" y="10" width="44" height="44" rx="12" stroke="#2A3450" stroke-width="1.5"/>
 
   <path
-    d="M24 18.5H35.5C42.404 18.5 46.5 22.078 46.5 28.069C46.5 34.129 42.404 37.625 35.5 37.625H29.75V45.5H24V18.5Z"
-    fill="url(#ink)"
+    d="M24 18H35.2C41.431 18 45 21.237 45 26.699C45 32.16 41.431 35.45 35.2 35.45H29.85V45H24V18Z"
+    fill="url(#accent)"
   />
   <path
-    d="M29.75 23.438V32.688H35.129C38.763 32.688 40.75 31 40.75 28.063C40.75 25.126 38.763 23.438 35.129 23.438H29.75Z"
-    fill="#111827"
-    fill-opacity=".14"
+    d="M29.85 22.8V30.7H34.65C37.706 30.7 39.15 29.32 39.15 26.75C39.15 24.18 37.706 22.8 34.65 22.8H29.85Z"
+    fill="#EEF1F8"
+    fill-opacity=".18"
   />
-  <path
-    d="M41.5 40.25C41.5 46.464 36.464 51.5 30.25 51.5"
-    stroke="#4F8EF7"
-    stroke-width="4"
-    stroke-linecap="round"
-  />
-  <circle cx="41.5" cy="40.25" r="3.5" fill="#4F8EF7"/>
+  <rect x="40" y="39.5" width="4.5" height="4.5" rx="2.25" fill="#EEF1F8"/>
 </svg>
