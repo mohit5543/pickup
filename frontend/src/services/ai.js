@@ -1,6 +1,6 @@
 import { apiUrl } from "./api";
 
-const DEFAULT_MODEL = "openrouter/free";
+const DEFAULT_MODEL = "stepfun/step-3.5-flash:free";
 const SUPPORTED_MODELS = new Set([
   "openrouter/free",
   "nvidia/nemotron-nano-9b-v2:free",

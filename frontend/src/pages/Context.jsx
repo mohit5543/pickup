@@ -235,8 +235,10 @@ export default function Context() {
       lastActive: new Date().toISOString(),
     };
 
-    await persistContext(nextContext);
     setLoading(false);
+    persistContext(nextContext).catch((error) => {
+      console.error("Background sync error:", error);
+    });
   };
 
   const handleResume = async () => {
